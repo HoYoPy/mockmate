@@ -18,7 +18,7 @@
 
 - 多面试官人格：技术面、HR 面、压力面
 - 流式多轮追问
-- 向量检索（RAG）：内置 120+ 道结构化面试题，TF-IDF 余弦相似度 + 同义词扩展 + 关键词重排
+- 向量检索（RAG）：内置 120+ 道结构化面试题，智谱 `embedding-3` 语义检索 + TF-IDF 自动回退
 - Agent 化面试流程：evaluate_answer / pick_next_question / finish_interview 工具调用，按“评估→选题→追问→收尾”推进
 - 结构化复盘：多维度评分 + 能力雷达图 + 改进建议
 - 内容安全：敏感信息脱敏 + 违规内容拦截 + 不友好用语过滤
@@ -55,7 +55,7 @@ Next.js App Router
    └── POST /api/parse-resume    简历文件解析
    ▼
 服务端逻辑层
-   ├── RAG 检索：题库 + TF-IDF 向量 + 关键词重排
+   ├── RAG 检索：智谱 embedding-3 语义向量 + TF-IDF 回退
    ├── Agent 工具循环：评估 → 选题 → 追问 → 收尾
    ├── 内容安全：敏感信息脱敏 + 违规内容拦截
    └── 多模型降级：主模型失败自动切换
@@ -73,7 +73,7 @@ OpenAI 兼容接口（DeepSeek / 智谱 / OpenAI）
 | 样式 | Tailwind CSS |
 | AI 接入 | openai SDK（OpenAI 兼容接口） |
 | 流式响应 | ReadableStream（SSE 式逐字输出） |
-| 检索增强（RAG） | 内置题库 + 字符 n-gram TF-IDF 向量检索 + 关键词重排 |
+| 检索增强（RAG） | 智谱 embedding-3 语义向量 + TF-IDF 自动回退 |
 | 结构化复盘 | JSON 多维度评分 + 雷达图 |
 | 文档解析 | mammoth（DOCX）+ pdf-parse（PDF） |
 | 端侧 OCR | tesseract.js（图片识别，免视觉模型） |
@@ -101,6 +101,9 @@ OpenAI 兼容接口（DeepSeek / 智谱 / OpenAI）
 | `OPENAI_BASE_URL` | 否 | 默认 `https://api.openai.com/v1`，DeepSeek/智谱等需替换 |
 | `OPENAI_MODEL` | 否 | 默认 `gpt-4o-mini` |
 | `OPENAI_FALLBACKS` | 否 | 主模型失败时的备用模型，JSON 数组 |
+| `GLM_API_KEY` | 否 | 智谱 embedding 密钥；不配置时回退到 TF-IDF |
+| `EMBEDDING_BASE_URL` | 否 | 默认 `https://open.bigmodel.cn/api/paas/v4` |
+| `EMBEDDING_MODEL` | 否 | 默认 `embedding-3` |
 
 **本地运行**
 
@@ -163,11 +166,14 @@ mockmate/
 │   │   ├── report.ts           # 复盘报告构建与解析
 │   │   └── types.ts            # 类型定义
 │   ├── rag/
-│   │   ├── index.ts            # 检索入口（加载题库）
-│   │   └── vector-retriever.ts # TF-IDF 向量检索
+│   │   ├── index.ts            # 语义优先 + TF-IDF 回退
+│   │   ├── embedding-retriever.ts # 智谱 embedding 语义检索
+│   │   └── vector-retriever.ts # TF-IDF 向量检索（回退）
 │   └── storage/history.ts      # 历史成绩本地存储
+├── scripts/                    # embedding 构建与测试脚本
 ├── docs/技术文档-要点.md        # 技术文档写作要点
 ├── data/question-bank.json     # 结构化面试题库
+├── data/question-embeddings.json # 题库语义向量缓存
 ├── types/pdf-parse.d.ts        # pdf-parse 类型声明
 ├── .env.example                # 环境变量模板（密钥不提交）
 ├── .nvmrc
@@ -189,7 +195,7 @@ mockmate/
 ### P1（冲奖优先实现）
 
 - [x] 简历文件上传解析（PDF/DOCX/TXT）+ JD 截图 OCR（tesseract.js）
-- [x] 向量化 RAG：字符 n-gram TF-IDF 向量检索 + 关键词重排（bge 语义 embedding 待接）
+- [x] 向量化 RAG：智谱 embedding-3 语义检索 + TF-IDF 自动回退
 - [x] Agent 化追问策略：evaluate_answer / pick_next_question / finish_interview 工具调用
 - [x] 历史面试记录与成长曲线（localStorage）
 - [ ] 用户登录与数据持久化
@@ -260,6 +266,6 @@ git push -u origin main
 
 - **文件大小**：单个简历文件限制 10MB，超大文件会提示压缩后重试。
 - **扫描版 PDF**：当前只能解析带文字层的 PDF；扫描版会提示改用图片 OCR。
-- **语义检索**：当前使用字符 n-gram TF-IDF 向量 + 同义词扩展，尚未接入真正的语义 embedding；后续可接 `bge-small-zh-v1.5` 或智谱 embedding。
+- **语义检索**：当前优先使用智谱 `embedding-3` 语义向量，接口不可用时自动回退到 TF-IDF + 同义词扩展。
 - **题库规模**：当前约 120 道结构化题目，已覆盖前端、后端、AI、数据、测试、运维、安全、移动端和软素质，后续可继续扩充。
 - **账号体系**：当前成绩保存在浏览器 `localStorage`，云端账号与跨设备同步为后续规划。

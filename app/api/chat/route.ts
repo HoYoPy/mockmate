@@ -109,7 +109,7 @@ export async function POST(req: Request) {
       jd: ""
     };
 
-    const references = retrieveQuestions(safeConfig);
+    const references = await retrieveQuestions(safeConfig);
     const system = `${buildSystemPrompt(safeConfig, references)}\n\n${AGENT_INSTRUCTION}`;
 
     const guardedMessages: ChatMessage[] = [];

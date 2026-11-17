@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     const { config } = (await req.json()) as { config: InterviewConfig };
 
     // RAG：检索与岗位最相关的题目，作为“你可能会被问到”的候选。
-    const likelyQuestions = retrieveQuestions(config, 5).map(
+    const likelyQuestions = (await retrieveQuestions(config, 5)).map(
       (item) => item.question
     );
     const prompt = buildGapPrompt(config);
