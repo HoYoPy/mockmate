@@ -8,6 +8,7 @@ interface GapAnalysisProps {
   onAnalyze: () => void;
 }
 
+// 简历 × 岗位差距分析面板：展示匹配度、缺口技能、高频问题与建议。
 export default function GapAnalysis({
   gap,
   analyzing,

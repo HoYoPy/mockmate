@@ -9,6 +9,7 @@ export interface InterviewConfig {
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+  time?: string;
 }
 
 export type ReportDimensionKey =

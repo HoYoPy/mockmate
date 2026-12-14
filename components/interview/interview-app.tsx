@@ -58,9 +58,19 @@ export default function InterviewApp() {
 
   const config: InterviewConfig = { persona, resume, jd };
 
+  function nowTime() {
+    return new Date().toLocaleTimeString("zh-CN", {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
   async function streamReply(nextMessages: ChatMessage[]) {
     setLoading(true);
-    setMessages([...nextMessages, { role: "assistant", content: "" }]);
+    setMessages([
+      ...nextMessages,
+      { role: "assistant", content: "", time: nowTime() }
+    ]);
 
     try {
       const res = await fetch("/api/chat", {
@@ -142,7 +152,7 @@ export default function InterviewApp() {
 
     const nextMessages: ChatMessage[] = [
       ...messages,
-      { role: "user", content: text }
+      { role: "user", content: text, time: nowTime() }
     ];
     setMessages(nextMessages);
     setInput("");
@@ -303,6 +313,70 @@ export default function InterviewApp() {
     setListening(true);
   }
 
+  // 对没有文字层的扫描版 PDF：先用 pdfjs 渲染成图片，再用 tesseract.js 逐页 OCR。
+  async function ocrScannedPdf(file: File) {
+    const pdfjs = (await import("pdfjs-dist/legacy/build/pdf.mjs")) as {
+      getDocument: (options: {
+        data: ArrayBuffer;
+        useWorkerFetch?: boolean;
+        isEvalSupported?: boolean;
+        disableFontFace?: boolean;
+      }) => {
+        promise: Promise<{
+          numPages: number;
+          getPage: (pageNumber: number) => Promise<{
+            getViewport: (options: { scale: number }) => {
+              width: number;
+              height: number;
+            };
+            render: (options: {
+              canvasContext: CanvasRenderingContext2D;
+              viewport: { width: number; height: number };
+            }) => { promise: Promise<unknown> };
+          }>;
+        }>;
+      };
+    };
+    const Tesseract = (await import("tesseract.js")).default as {
+      createWorker: (lang: string) => Promise<{
+        recognize: (image: HTMLCanvasElement) => Promise<{ data: { text: string } }>;
+        terminate: () => Promise<unknown>;
+      }>;
+    };
+
+    const worker = await Tesseract.createWorker("chi_sim");
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjs.getDocument({
+        data: arrayBuffer,
+        useWorkerFetch: false,
+        isEvalSupported: false,
+        disableFontFace: true
+      }).promise;
+
+      const maxPages = Math.min(pdf.numPages, 4);
+      let result = "";
+      for (let pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const viewport = page.getViewport({ scale: 2 });
+        const canvas = document.createElement("canvas");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const context = canvas.getContext("2d");
+        if (!context) continue;
+        await page.render({ canvasContext: context, viewport }).promise;
+        const { data } = await worker.recognize(canvas);
+        result += `${(data?.text ?? "").trim()}\n`;
+      }
+
+      const text = result.replace(/\n{3,}/g, "\n\n").trim();
+      if (!text) throw new Error("OCR 未识别到文字");
+      setResume((prev) => (prev ? `${prev}\n\n${text}` : text));
+    } finally {
+      await worker.terminate();
+    }
+  }
+
   async function handleResumeFile(file: File) {
     if (file.size > 10 * 1024 * 1024) {
       alert("文件不能超过 10MB，请压缩后重试");
@@ -317,7 +391,16 @@ export default function InterviewApp() {
         body: formData
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "解析失败");
+
+      if (!res.ok) {
+        // 服务端检测到扫描版 PDF 时，转由浏览器端渲染 + OCR。
+        if (res.status === 422 && file.name.toLowerCase().endsWith(".pdf")) {
+          await ocrScannedPdf(file);
+          return;
+        }
+        throw new Error(data?.error || "解析失败");
+      }
+
       setResume((prev) => (prev ? `${prev}\n\n${data.text}` : data.text));
     } catch (error) {
       alert(error instanceof Error ? error.message : "解析失败");

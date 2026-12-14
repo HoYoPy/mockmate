@@ -8,6 +8,7 @@ interface MessageBubbleProps {
   onSpeak: (text: string) => void;
 }
 
+// 单条消息气泡：区分用户/面试官，并支持时间戳和语音朗读。
 export default function MessageBubble({
   message,
   loading,
@@ -32,11 +33,22 @@ export default function MessageBubble({
         </button>
       )}
       <div
-        className={`max-w-[80%] whitespace-pre-wrap rounded-xl px-4 py-2.5 text-sm leading-relaxed ${
+        className={`max-w-[80%] rounded-xl px-4 py-2.5 text-sm leading-relaxed ${
           isUser ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-800"
         }`}
       >
-        {message.content || (loading ? "正在思考…" : "")}
+        <div className="whitespace-pre-wrap">
+          {message.content || (loading ? "正在思考…" : "")}
+        </div>
+        {message.time && (
+          <div
+            className={`mt-1 text-[11px] ${
+              isUser ? "text-blue-100" : "text-slate-400"
+            }`}
+          >
+            {message.time}
+          </div>
+        )}
       </div>
     </div>
   );

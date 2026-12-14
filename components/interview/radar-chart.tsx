@@ -6,6 +6,7 @@ interface RadarChartProps {
   dimensions: ReportDimension[];
 }
 
+// 能力雷达图：纯 SVG 绘制五维评分，无第三方图表依赖。
 export default function RadarChart({ dimensions }: RadarChartProps) {
   const size = 300;
   const center = size / 2;

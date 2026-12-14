@@ -9,6 +9,7 @@ interface ReportPanelProps {
   history: HistoryRecord[];
 }
 
+// 复盘报告面板：总分、能力雷达图、亮点/待改进/建议和成长曲线。
 export default function ReportPanel({ report, history }: ReportPanelProps) {
   return (
     <section className="fade-in-up rounded-xl border border-slate-200 bg-white p-6 shadow-sm">

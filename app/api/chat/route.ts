@@ -6,6 +6,7 @@ import {
   runWithFallback
 } from "@/lib/ai/client";
 import { guardOutput, guardUserInput } from "@/lib/ai/guard";
+import { estimateTokens } from "@/lib/ai/tokens";
 import { runAgentLoop } from "@/lib/interview/agent";
 import { buildSystemPrompt } from "@/lib/interview/prompts";
 import { retrieveQuestions } from "@/lib/rag";
@@ -32,7 +33,12 @@ function streamText(text: string): Response {
   const encoder = new TextEncoder();
   const safe = guardOutput(text);
   const output = safe.text.slice(0, MAX_OUTPUT_CHARS);
+  const estimatedTokens = estimateTokens(output);
   const chunkSize = 3;
+
+  console.log(
+    `[chat:agent] chars=${output.length} estimated_tokens=${estimatedTokens}`
+  );
 
   const readable = new ReadableStream({
     async start(controller) {
@@ -45,7 +51,9 @@ function streamText(text: string): Response {
     }
   });
 
-  return new Response(readable, { headers: SSE_HEADERS });
+  return new Response(readable, {
+    headers: { ...SSE_HEADERS, "X-Estimated-Tokens": String(estimatedTokens) }
+  });
 }
 
 // Agent 不可用时，回退到普通模型流式补全；同样使用 SSE 协议。
@@ -67,6 +75,7 @@ async function streamFallback(
         async start(controller) {
           try {
             let total = 0;
+            let accumulated = "";
             for await (const chunk of stream) {
               const delta = chunk.choices[0]?.delta?.content ?? "";
               if (!delta) continue;
@@ -74,8 +83,12 @@ async function streamFallback(
               if (safe.safe && total + safe.text.length <= MAX_OUTPUT_CHARS) {
                 controller.enqueue(encodeSSE(safe.text));
                 total += safe.text.length;
+                accumulated += safe.text;
               }
             }
+            console.log(
+              `[chat:fallback] chars=${total} estimated_tokens=${estimateTokens(accumulated)}`
+            );
           } catch (error) {
             controller.error(error);
           } finally {

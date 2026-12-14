@@ -6,6 +6,7 @@ interface HistoryChartProps {
   history: HistoryRecord[];
 }
 
+// 能力成长曲线：用 SVG 折线展示最近若干次面试总分变化。
 export default function HistoryChart({ history }: HistoryChartProps) {
   if (history.length < 2) {
     return (

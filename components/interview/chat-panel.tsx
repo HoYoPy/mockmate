@@ -26,6 +26,7 @@ interface ChatPanelProps {
   onSpeak: (text: string) => void;
 }
 
+// 对话面板：消息列表、思考阶段状态、语音输入和发送表单。
 export default function ChatPanel({
   personaLabel,
   messages,
@@ -94,6 +95,11 @@ export default function ChatPanel({
         <p className="min-h-5 text-xs text-slate-400">
           {loading ? THINKING_PHASES[phaseIndex] : " "}
         </p>
+        {loading && (
+          <div className="mt-1 h-1 overflow-hidden rounded-full bg-blue-100">
+            <div className="h-full w-1/3 animate-pulse rounded-full bg-blue-600" />
+          </div>
+        )}
       </div>
 
       <form
