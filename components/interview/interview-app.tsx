@@ -409,6 +409,25 @@ export default function InterviewApp() {
     }
   }
 
+  // 端侧 OCR 兜底：视觉模型不可用时，用 tesseract.js 识别文字。
+  async function ocrJdImage(file: File) {
+    const Tesseract = (await import("tesseract.js")).default as {
+      createWorker: (lang: string) => Promise<{
+        recognize: (image: File) => Promise<{ data: { text: string } }>;
+        terminate: () => Promise<unknown>;
+      }>;
+    };
+    const worker = await Tesseract.createWorker("chi_sim");
+    try {
+      const result = await worker.recognize(file);
+      const text = (result.data?.text ?? "").trim();
+      if (!text) throw new Error("未识别到文字");
+      setJd((prev) => (prev ? `${prev}\n\n${text}` : text));
+    } finally {
+      await worker.terminate();
+    }
+  }
+
   async function handleJdImage(file: File) {
     if (file.size > 10 * 1024 * 1024) {
       alert("图片不能超过 10MB，请压缩后重试");
@@ -416,24 +435,18 @@ export default function InterviewApp() {
     }
     setRecognizingImage(true);
     try {
-      const Tesseract = (await import("tesseract.js")).default as {
-        createWorker: (lang: string) => Promise<{
-          recognize: (image: File) => Promise<{ data: { text: string } }>;
-          terminate: () => Promise<unknown>;
-        }>;
-      };
-      const worker = await Tesseract.createWorker("chi_sim");
-      const result = await worker.recognize(file);
-      await worker.terminate();
-      const text = (result.data?.text ?? "").trim();
-      if (!text) throw new Error("未识别到文字");
-      setJd((prev) => (prev ? `${prev}\n\n${text}` : text));
-    } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : "图片识别失败，请使用 Chrome/Edge 并保持联网"
-      );
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/parse-image", {
+        method: "POST",
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "识别失败");
+      setJd((prev) => (prev ? `${prev}\n\n${data.text}` : data.text));
+    } catch {
+      // 视觉模型失败时，回退到浏览器端 OCR，保证功能可用。
+      await ocrJdImage(file);
     } finally {
       setRecognizingImage(false);
     }
