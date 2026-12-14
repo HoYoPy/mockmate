@@ -26,7 +26,7 @@
 - 前端工程化：组件拆分、错误边界与加载态、报告懒加载、移动端响应式、思考状态可视化
 - 简历 × 岗位差距分析：匹配度、缺口技能、可能被问到的问题
 - 能力成长曲线：本地保存历史面试成绩并绘制趋势
-- 多模态输入：简历文件上传解析（PDF/DOCX/TXT）+ 扫描版 PDF 浏览器端 OCR + JD 截图 OCR（端侧 Tesseract.js）
+- 多模态输入：简历文件上传解析（PDF/DOCX/TXT）+ 扫描版 PDF 浏览器端 OCR + JD 截图视觉理解（GLM-4.6V-Flash，OCR 兜底）
 - 语音闭环：语音输入（Web Speech API）+ 面试官语音朗读（TTS）
 - 基于 OpenAI 兼容接口，可切换 DeepSeek / 智谱 / 通义千问等模型
 
@@ -104,6 +104,8 @@ OpenAI 兼容接口（DeepSeek / 智谱 / OpenAI）
 | `GLM_API_KEY` | 否 | 智谱 embedding 密钥；不配置时回退到 TF-IDF |
 | `EMBEDDING_BASE_URL` | 否 | 默认 `https://open.bigmodel.cn/api/paas/v4` |
 | `EMBEDDING_MODEL` | 否 | 默认 `embedding-3` |
+| `VISION_MODEL` | 否 | 默认 `glm-4.6v-flash`（JD 截图视觉理解） |
+| `VISION_BASE_URL` | 否 | 默认 `https://open.bigmodel.cn/api/paas/v4` |
 
 **本地运行**
 
