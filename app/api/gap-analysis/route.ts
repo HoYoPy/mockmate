@@ -6,6 +6,12 @@ import type { InterviewConfig } from "@/lib/interview/types";
 
 export const runtime = "nodejs";
 
+/**
+ * 简历 × 岗位差距分析接口：
+ * 1. RAG 检索“可能被问到的问题”；
+ * 2. LLM 输出匹配度、缺口技能与建议；
+ * 3. 优先 JSON 模式，失败自动去掉约束重试。
+ */
 export async function POST(req: Request) {
   try {
     const { config } = (await req.json()) as { config: InterviewConfig };

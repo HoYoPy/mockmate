@@ -1,5 +1,9 @@
+// 面试相关共享类型定义。
+
+// 面试官风格：技术 / HR / 压力 / 群面。
 export type Persona = "technical" | "hr" | "stress" | "group";
 
+// 一次面试的配置：风格 + 简历 + 岗位 JD。
 export interface InterviewConfig {
   persona: Persona;
   resume: string;
@@ -12,6 +16,7 @@ export interface ChatMessage {
   time?: string;
 }
 
+// 复盘报告五维评分键。
 export type ReportDimensionKey =
   | "technical"
   | "project"

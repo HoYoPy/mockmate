@@ -4,9 +4,11 @@ export const runtime = "nodejs";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
+// 让视觉模型输出结构化字段，便于前端直接展示。
 const VISION_PROMPT =
   "请识别这张图片中的招聘岗位 JD 内容，忽略水印和无关背景。只输出一个 JSON，字段为：岗位名称、工作职责、任职要求、加分项。若某字段不存在则填空字符串。";
 
+// 把模型返回的 JSON 整理成更适合填入文本框的段落。
 function formatVisionResult(raw: string): string {
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
