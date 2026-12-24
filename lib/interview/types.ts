@@ -1,4 +1,4 @@
-export type Persona = "technical" | "hr" | "stress";
+export type Persona = "technical" | "hr" | "stress" | "group";
 
 export interface InterviewConfig {
   persona: Persona;

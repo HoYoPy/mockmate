@@ -183,7 +183,9 @@ export function retrieveQuestions(
         }
       }
 
-      const personaBoost = question.persona.includes(config.persona) ? 0.05 : 0;
+      const personaMatches =
+        config.persona === "group" || question.persona.includes(config.persona);
+      const personaBoost = personaMatches ? 0.05 : 0;
       const score =
         similarity * 0.85 + Math.min(keywordHits, 5) * 0.06 + personaBoost;
 

@@ -39,7 +39,7 @@ export default function InterviewSetup({
     <section className="fade-in-up rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="mb-5">
         <h2 className="text-sm font-medium text-slate-700">选择面试官风格</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {PERSONAS.map((item) => (
             <button
               key={item.value}
