@@ -19,10 +19,10 @@
 - 多面试官人格：技术面、HR 面、压力面
 - 流式多轮追问
 - 向量检索（RAG）：内置 201 道结构化面试题，智谱 `embedding-3` 语义检索 + TF-IDF 自动回退
-- Agent 化面试流程：evaluate_answer / pick_next_question / finish_interview 工具调用，按“评估→选题→追问→收尾”推进
+- Agent 化面试流程：显式状态机 opening→questioning→followup→wrapup + evaluate_answer / pick_next_question / finish_interview 工具调用
 - 结构化复盘：多维度评分 + 能力雷达图 + 改进建议
-- 内容安全：敏感信息脱敏 + 违规内容拦截 + 不友好用语过滤
-- 模型工程：主模型失败自动降级、报告 JSON 强约束与重试、SSE 流式 + 长度控制
+- 内容安全：敏感信息脱敏 + 违规拦截 + 不友好用语过滤 + LLM 二次审核
+- 模型工程：主模型自动降级、报告 JSON 强约束与重试、SSE 流式 + token 统计
 - 前端工程化：组件拆分、错误边界与加载态、报告懒加载、移动端响应式、思考状态可视化
 - 简历 × 岗位差距分析：匹配度、缺口技能、可能被问到的问题
 - 能力成长曲线：本地保存历史面试成绩并绘制趋势
@@ -106,6 +106,7 @@ OpenAI 兼容接口（DeepSeek / 智谱 / OpenAI）
 | `EMBEDDING_MODEL` | 否 | 默认 `embedding-3` |
 | `VISION_MODEL` | 否 | 默认 `glm-4.6v-flash`（JD 截图视觉理解） |
 | `VISION_BASE_URL` | 否 | 默认 `https://open.bigmodel.cn/api/paas/v4` |
+| `ENABLE_LLM_MODERATION` | 否 | 默认 `true`，关闭内容安全 LLM 二审可设为 `false` |
 
 **本地运行**
 
@@ -164,6 +165,7 @@ mockmate/
 │   ├── interview/
 │   │   ├── prompts.ts          # 面试官系统提示词
 │   │   ├── agent.ts            # 工具调用 Agent 循环
+│   │   ├── state.ts            # 显式面试状态机
 │   │   ├── gap.ts              # 差距分析构建与解析
 │   │   ├── report.ts           # 复盘报告构建与解析
 │   │   └── types.ts            # 类型定义

@@ -111,6 +111,7 @@ export async function runAgentLoop(
 ): Promise<string> {
   const working = [...messages];
   const maxSteps = 4;
+  let totalTokens = 0;
 
   for (let step = 0; step < maxSteps; step++) {
     const completion = await client.chat.completions.create({
@@ -123,11 +124,13 @@ export async function runAgentLoop(
 
     const choice = completion.choices[0];
     if (!choice) return "";
+    totalTokens += completion.usage?.total_tokens ?? 0;
 
     const message = choice.message;
     const toolCalls = message.tool_calls ?? [];
 
     if (toolCalls.length === 0) {
+      console.log(`[agent:tokens] total=${totalTokens}`);
       return message.content ?? "";
     }
 
@@ -156,6 +159,7 @@ export async function runAgentLoop(
     }
   }
 
+  console.log(`[agent:tokens] total=${totalTokens}`);
   const last = working[working.length - 1];
   if (last?.role === "assistant") {
     const content = last.content;

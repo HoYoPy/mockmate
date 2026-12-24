@@ -58,6 +58,11 @@ export async function POST(req: Request) {
           messages: [{ role: "user", content: prompt }]
         });
         raw = completion.choices[0]?.message?.content ?? "";
+        if (completion.usage) {
+          console.log(
+            `[report:tokens] prompt=${completion.usage.prompt_tokens} completion=${completion.usage.completion_tokens} total=${completion.usage.total_tokens}`
+          );
+        }
         return parseReport(raw);
       } catch {
         // 服务不支持 json_object 或解析失败时，去掉约束重试一次。

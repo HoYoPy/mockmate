@@ -1,3 +1,5 @@
+import { runWithFallback } from "@/lib/ai/client";
+
 export interface GuardResult {
   safe: boolean;
   text: string;
@@ -71,4 +73,47 @@ export function guardOutput(text: string): GuardResult {
     result = result.split(word).join("[不友好用语]");
   }
   return { safe: true, text: result };
+}
+
+/**
+ * 内容安全 LLM 二审：
+ * 本地规则通过后，用大模型对用户输入再做一次语义判断，拦截本地关键词覆盖不到的隐晦违规内容。
+ * 解析失败时按安全处理，避免影响主流程。
+ */
+export async function llmModerate(text: string): Promise<GuardResult> {
+  const prompt = [
+    "你是内容安全审核员。请判断下面这段文本是否包含违法违规、色情暴力、自残自杀、人身攻击等有害内容。",
+    '只输出一个 JSON：{"safe": true 或 false, "reason": "若不安全请简要说明原因"}。',
+    `\n待审核文本：\n${text}`
+  ].join("\n");
+
+  const raw = await runWithFallback(async (client, model) => {
+    const completion = await client.chat.completions.create({
+      model,
+      temperature: 0,
+      messages: [{ role: "user", content: prompt }]
+    });
+    return completion.choices[0]?.message?.content ?? "";
+  });
+
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start === -1 || end <= start) {
+    return { safe: true, text: maskSensitive(text) };
+  }
+
+  try {
+    const data = JSON.parse(raw.slice(start, end + 1));
+    if (data.safe === false) {
+      return {
+        safe: false,
+        text: "",
+        reason: data.reason || "内容不符合规范"
+      };
+    }
+  } catch {
+    // 解析失败按安全处理
+  }
+
+  return { safe: true, text: maskSensitive(text) };
 }

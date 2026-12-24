@@ -5,10 +5,11 @@ import {
   getModelConfigs,
   runWithFallback
 } from "@/lib/ai/client";
-import { guardOutput, guardUserInput } from "@/lib/ai/guard";
+import { guardOutput, guardUserInput, llmModerate } from "@/lib/ai/guard";
 import { estimateTokens } from "@/lib/ai/tokens";
 import { runAgentLoop } from "@/lib/interview/agent";
 import { buildSystemPrompt } from "@/lib/interview/prompts";
+import { derivePhase, phaseInstruction } from "@/lib/interview/state";
 import { retrieveQuestions } from "@/lib/rag";
 import type { ChatMessage, InterviewConfig } from "@/lib/interview/types";
 
@@ -123,7 +124,13 @@ export async function POST(req: Request) {
     };
 
     const references = await retrieveQuestions(safeConfig);
-    const system = `${buildSystemPrompt(safeConfig, references)}\n\n${AGENT_INSTRUCTION}`;
+    const phase = derivePhase(messages);
+    const system = [
+      buildSystemPrompt(safeConfig, references),
+      phaseInstruction(phase),
+      AGENT_INSTRUCTION
+    ].join("\n\n");
+    console.log(`[chat:phase] ${phase}`);
 
     const guardedMessages: ChatMessage[] = [];
     for (const message of messages) {
@@ -135,6 +142,20 @@ export async function POST(req: Request) {
         guardedMessages.push({ role: "user", content: guarded.text });
       } else {
         guardedMessages.push(message);
+      }
+    }
+
+    // LLM 二次审核（默认开启，可用 ENABLE_LLM_MODERATION=false 关闭）。
+    if (process.env.ENABLE_LLM_MODERATION !== "false") {
+      const lastUser = [...guardedMessages]
+        .reverse()
+        .find((message) => message.role === "user");
+      if (lastUser) {
+        const moderated = await llmModerate(lastUser.content);
+        if (!moderated.safe) {
+          return Response.json({ error: moderated.reason }, { status: 400 });
+        }
+        lastUser.content = moderated.text;
       }
     }
 

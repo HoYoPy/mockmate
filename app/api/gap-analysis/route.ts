@@ -24,6 +24,11 @@ export async function POST(req: Request) {
           response_format: { type: "json_object" },
           messages: [{ role: "user", content: prompt }]
         });
+        if (completion.usage) {
+          console.log(
+            `[gap:tokens] prompt=${completion.usage.prompt_tokens} completion=${completion.usage.completion_tokens} total=${completion.usage.total_tokens}`
+          );
+        }
         return parseGap(
           completion.choices[0]?.message?.content ?? "",
           likelyQuestions
